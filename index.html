@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Pop The Bubble Game</title>
+
+<style>
+
+/* RESET */
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+/* BODY */
+
+body{
+    overflow:hidden;
+    height:100vh;
+    background:linear-gradient(135deg,#0f172a,#1e293b,#312e81);
+}
+
+/* GAME AREA */
+
+.game-area{
+    width:100%;
+    height:100vh;
+    position:relative;
+    overflow:hidden;
+}
+
+/* TOP BAR */
+
+.top-bar{
+    position:absolute;
+    top:20px;
+    left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    gap:60px;
+    color:white;
+    font-size:28px;
+    font-weight:bold;
+    z-index:100;
+}
+
+/* BUBBLE */
+
+.bubble{
+    position:absolute;
+    border-radius:50%;
+    cursor:pointer;
+
+    animation:floatUp linear forwards;
+
+    box-shadow:
+    inset -10px -10px 20px rgba(255,255,255,0.2),
+    inset 10px 10px 20px rgba(255,255,255,0.05),
+    0 0 20px rgba(255,255,255,0.3);
+
+    transition:transform 0.1s;
+
+    z-index:10;
+}
+
+/* FLOAT ANIMATION */
+
+@keyframes floatUp{
+
+    from{
+        transform:translateY(110vh);
+    }
+
+    to{
+        transform:translateY(-150vh);
+    }
+
+}
+
+/* POP EFFECT */
+
+.pop{
+    animation:popAnim 0.25s forwards !important;
+}
+
+@keyframes popAnim{
+
+    to{
+        transform:scale(1.8);
+        opacity:0;
+    }
+
+}
+
+/* GAME OVER */
+
+.game-over{
+    position:absolute;
+    inset:0;
+
+    background:rgba(0,0,0,0.85);
+
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+
+    color:white;
+    z-index:200;
+}
+
+.game-over h1{
+    font-size:70px;
+    margin-bottom:20px;
+}
+
+.game-over p{
+    font-size:35px;
+    margin-bottom:25px;
+}
+
+button{
+    padding:15px 35px;
+    border:none;
+    border-radius:12px;
+
+    background:#7c3aed;
+    color:white;
+
+    font-size:22px;
+    cursor:pointer;
+
+    transition:0.5s;
+}
+
+button:hover{
+    transform:scale(1.1);
+}
+
+/* PARTICLES */
+
+.particle{
+    position:absolute;
+    border-radius:50%;
+    background:white;
+    opacity:0.3;
+
+    animation:particleMove linear infinite;
+}
+
+@keyframes particleMove{
+
+    from{
+        transform:translateY(100vh);
+    }
+
+    to{
+        transform:translateY(-100vh);
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="game-area" id="gameArea">
+
+    <!-- TOP BAR -->
+
+    <div class="top-bar">
+
+        <div>
+            Score:
+            <span id="score">0</span>
+        </div>
+
+        <div>
+            Time:
+            <span id="time">50</span>
+        </div>
+
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+
+    <div class="game-over" id="gameOver">
+
+        <h1>GAME OVER</h1>
+
+        <p>
+            Final Score:
+            <span id="finalScore">0</span>
+        </p>
+
+        <button onclick="restartGame()">
+            Play Again
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+/* ELEMENTS */
+
+const gameArea = document.getElementById("gameArea");
+
+const scoreEl = document.getElementById("score");
+
+const timeEl = document.getElementById("time");
+
+const gameOver = document.getElementById("gameOver");
+
+const finalScore = document.getElementById("finalScore");
+
+/* VARIABLES */
+
+let score = 0;
+
+let time = 50;
+
+let gameRunning = true;
+
+/* COLORS */
+
+const colors = [
+
+    "#38bdf8",
+    "#f472b6",
+    "#34d399",
+    "#facc15",
+    "#a78bfa",
+    "#fb7185",
+    "#22d3ee",
+    "#f97316"
+
+];
+
+/* CREATE BACKGROUND PARTICLES */
+
+for(let i=0; i<70; i++){
+
+    const particle = document.createElement("div");
+
+    particle.classList.add("particle");
+
+    particle.style.width =
+    particle.style.height =
+    (Math.random()*4+2) + "px";
+
+    particle.style.left =
+    Math.random()*100 + "vw";
+
+    particle.style.animationDuration =
+    (Math.random()*10+10) + "s";
+
+    gameArea.appendChild(particle);
+
+}
+
+/* CREATE BUBBLE */
+
+function createBubble(){
+
+    if(!gameRunning) return;
+
+    const bubble = document.createElement("div");
+
+    bubble.classList.add("bubble");
+
+    /* RANDOM SIZE */
+
+    let size = Math.random()*60 + 60;
+
+    bubble.style.width = size + "px";
+
+    bubble.style.height = size + "px";
+
+    /* RANDOM POSITION */
+
+    bubble.style.left =
+    Math.random()*(window.innerWidth-size) + "px";
+
+    /* RANDOM COLOR */
+
+    bubble.style.background =
+    colors[Math.floor(Math.random()*colors.length)];
+
+    /* SLOWER SPEED */
+
+    bubble.style.animationDuration =
+    (Math.random()*6 + 8) + "s";
+
+    /* POP EVENT */
+
+    bubble.addEventListener("click",()=>{
+
+        if(!gameRunning) return;
+
+        bubble.style.pointerEvents = "none";
+
+        bubble.classList.add("pop");
+
+        score++;
+
+        scoreEl.innerText = score;
+
+        createExplosion(
+            bubble.offsetLeft + size/2,
+            bubble.offsetTop + size/2,
+            bubble.style.background
+        );
+
+        setTimeout(()=>{
+
+            bubble.remove();
+
+        },250);
+
+    });
+
+    /* REMOVE MISSED BUBBLE */
+
+    bubble.addEventListener("animationend",()=>{
+
+        bubble.remove();
+
+    });
+
+    gameArea.appendChild(bubble);
+
+}
+
+/* EXPLOSION EFFECT */
+
+function createExplosion(x,y,color){
+
+    for(let i=0; i<10; i++){
+
+        const dot = document.createElement("div");
+
+        dot.style.position = "absolute";
+
+        dot.style.width = "8px";
+
+        dot.style.height = "8px";
+
+        dot.style.borderRadius = "50%";
+
+        dot.style.background = color;
+
+        dot.style.left = x + "px";
+
+        dot.style.top = y + "px";
+
+        dot.style.pointerEvents = "none";
+
+        gameArea.appendChild(dot);
+
+        let angle = Math.random()*360;
+
+        let distance = Math.random()*100;
+
+        let dx = Math.cos(angle) * distance;
+
+        let dy = Math.sin(angle) * distance;
+
+        dot.animate([
+
+            {
+                transform:"translate(0,0)",
+                opacity:1
+            },
+
+            {
+                transform:`translate(${dx}px,${dy}px)`,
+                opacity:0
+            }
+
+        ],{
+
+            duration:600
+
+        });
+
+        setTimeout(()=>{
+
+            dot.remove();
+
+        },600);
+
+    }
+
+}
+
+/* CREATE BUBBLES */
+
+let bubbleInterval = setInterval(()=>{
+
+    createBubble();
+
+},700);
+
+/* TIMER */
+
+let timer = setInterval(()=>{
+
+    time--;
+
+    timeEl.innerText = time;
+
+    if(time <= 0){
+
+        endGame();
+
+    }
+
+},1000);
+
+/* END GAME */
+
+function endGame(){
+
+    clearInterval(timer);
+
+    clearInterval(bubbleInterval);
+
+    gameRunning = false;
+
+    gameOver.style.display = "flex";
+
+    finalScore.innerText = score;
+
+}
+
+/* RESTART GAME */
+
+function restartGame(){
+
+    location.reload();
+
+}
+
+</script>
+
+</body>
+</html>
